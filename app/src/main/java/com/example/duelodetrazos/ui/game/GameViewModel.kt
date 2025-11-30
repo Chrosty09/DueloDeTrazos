@@ -3,12 +3,13 @@ package com.example.duelodetrazos.ui.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.duelodetrazos.data.model.EndPayload
-import com.example.duelodetrazos.data.model.EventType
+import com.example.duelodetrazos.data.model.RoomStatePayload
 import com.example.duelodetrazos.data.model.SpawnPayload
 import com.example.duelodetrazos.data.remote.ParseRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class GameViewModel(
@@ -36,22 +37,12 @@ class GameViewModel(
     private var lastSpawnId: String? = null
 
     init {
-        // 1. Cargar estado inicial antes de iniciar
-        loadInitialRoomState()
-
-        // 2. Escuchar eventos del servidor
-        subscribeToEvents()
-
-        // 3. Iniciar la partida en el servidor
+        viewModelScope.launch { loadRoomState() }
+        startPollingRoomState()
         startGame()
-
-        // 4. Iniciar generación automática de targets
         startAutoSpawn()
     }
 
-    // ------------------------------
-    //  INICIAR PARTIDA
-    // ------------------------------
     private fun startGame() {
         viewModelScope.launch {
             try {
@@ -62,12 +53,9 @@ class GameViewModel(
         }
     }
 
-    // ------------------------------
-    //  GENERAR TARGETS cada 2s
-    // ------------------------------
     private fun startAutoSpawn() {
         viewModelScope.launch {
-            while (_end.value == null) {  // mientras no haya ganador
+            while (_end.value == null) {
                 try {
                     repository.spawnTarget(roomId)
                 } catch (e: Exception) {
@@ -78,63 +66,57 @@ class GameViewModel(
         }
     }
 
-    // ------------------------------
-    //  ESTADO INICIAL DE LA SALA
-    // ------------------------------
-    private fun loadInitialRoomState() {
-        viewModelScope.launch {
-            val (serverScore, lastSpawn) = repository.getRoomState(roomId)
-
-            _score.value = serverScore
-
-            lastSpawn?.let {
-                lastSpawnId = it.spawnId
-                _currentSpawn.value = it
-            }
+    private suspend fun loadRoomState() {
+        try {
+            val snapshot = repository.getRoomState(roomId)
+            applySnapshot(snapshot)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
-    // ------------------------------
-    //  ESCUCHAR EVENTOS DEL SERVIDOR
-    // ------------------------------
-    private fun subscribeToEvents() {
+    private fun startPollingRoomState(pollIntervalMs: Long = 1000L) {
         viewModelScope.launch {
-            repository.subscribeToEvents(roomId).collect { event ->
-
-                when (event.type) {
-
-                    EventType.START -> {
-                        _round.value = 1
-                    }
-
-                    EventType.SPAWN -> {
-                        event.spawn?.let {
-                            lastSpawnId = it.spawnId
-                            _currentSpawn.value = it
-                        }
-                    }
-
-                    EventType.SCORE -> {
-                        event.score?.let {
-                            _score.value = it.score
-                            _round.value = it.round
-                            _maxRounds.value = it.maxRounds
-                        }
-                    }
-
-                    EventType.END -> {
-                        event.end?.let {
-                            _end.value = it
-                        }
-                    }
+            while (isActive && _end.value == null) {
+                try {
+                    val snapshot = repository.getRoomState(roomId)
+                    applySnapshot(snapshot)
+                    if (snapshot.end != null) break
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
+                delay(pollIntervalMs)
             }
         }
     }
 
-    // ------------------------------
-    //  CUANDO TOCAS EL CÍRCULO
-    // ------------------------------
+    private fun applySnapshot(snapshot: RoomStatePayload) {
+        if (snapshot.score != _score.value) {
+            _score.value = snapshot.score
+        }
+
+        if (snapshot.round != _round.value) {
+            _round.value = snapshot.round
+        }
+
+        if (snapshot.maxRounds != _maxRounds.value) {
+            _maxRounds.value = snapshot.maxRounds
+        }
+
+        val incomingSpawnId = snapshot.spawn?.spawnId
+        if (incomingSpawnId != null && incomingSpawnId != lastSpawnId) {
+            lastSpawnId = incomingSpawnId
+            _currentSpawn.value = snapshot.spawn
+        } else if (snapshot.spawn == null && _currentSpawn.value != null) {
+            lastSpawnId = null
+            _currentSpawn.value = null
+        }
+
+        if (snapshot.end != null && _end.value == null) {
+            _end.value = snapshot.end
+        }
+    }
+
     fun onCircleTapped() {
         val spawnId = lastSpawnId ?: return
         viewModelScope.launch {

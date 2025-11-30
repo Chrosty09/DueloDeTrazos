@@ -1,11 +1,11 @@
 package com.example.duelodetrazos.data.remote
 
-import com.example.duelodetrazos.data.model.*
+import com.example.duelodetrazos.data.model.EndPayload
+import com.example.duelodetrazos.data.model.RoomStatePayload
+import com.example.duelodetrazos.data.model.ScorePayload
+import com.example.duelodetrazos.data.model.SpawnPayload
 import com.parse.ParseCloud
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
 
 
@@ -40,13 +40,16 @@ class ParseRepository {
             ScorePayload(scoreMap, winner, round, maxRounds, sId)
         }
 
-    suspend fun getRoomState(roomId: String): Pair<Map<String, Int>, SpawnPayload?> =
+    suspend fun getRoomState(roomId: String): RoomStatePayload =
         withContext(Dispatchers.IO) {
             val params = hashMapOf<String, Any>("roomId" to roomId)
             val result = ParseCloud.callFunction<Map<String, Any>>("getRoomState", params)
 
             val score = result["score"] as? Map<String, Int> ?: emptyMap()
             val lastSpawn = result["lastSpawn"] as? Map<*, *>
+            val round = (result["round"] as? Number)?.toInt() ?: 0
+            val maxRounds = (result["maxRounds"] as? Number)?.toInt() ?: 0
+            val endPayload = result["end"] as? Map<*, *>
 
             val spawn = lastSpawn?.let {
                 SpawnPayload(
@@ -58,91 +61,26 @@ class ParseRepository {
                 )
             }
 
-            Pair(score, spawn)
-        }
-
-    fun subscribeToEvents(roomId: String): Flow<GameEvent> = callbackFlow {
-
-        val url = "wss://duelodetrazos.b4a.io/"
-        val request = okhttp3.Request.Builder()
-            .url(url)
-            .build()
-
-        val client = okhttp3.OkHttpClient()
-
-        val listener = object : okhttp3.WebSocketListener() {
-
-            override fun onMessage(webSocket: okhttp3.WebSocket, text: String) {
-
-                try {
-                    val json = org.json.JSONObject(text)
-
-                    if (!json.has("op")) return
-
-                    when (json.getString("op")) {
-
-                        "create" -> {
-                            val obj = json.getJSONObject("object")
-                            val typeStr = obj.getString("type")
-                            val payload = obj.getJSONObject("payload")
-
-                            val evt = when (typeStr) {
-
-                                "START" -> GameEvent(EventType.START)
-
-                                "SPAWN" -> GameEvent(
-                                    EventType.SPAWN,
-                                    spawn = SpawnPayload(
-                                        spawnId = payload.getString("spawnId"),
-                                        cx = payload.getDouble("cx").toFloat(),
-                                        cy = payload.getDouble("cy").toFloat(),
-                                        r = payload.getDouble("r").toFloat(),
-                                        ttlMs = payload.getLong("ttlMs")
-                                    )
-                                )
-
-                                "SCORE" -> GameEvent(
-                                    EventType.SCORE,
-                                    score = ScorePayload(
-                                        score = payload.getJSONObject("score")
-                                            .toMapInt(),
-                                        winner = payload.getString("winner"),
-                                        round = payload.getInt("round"),
-                                        maxRounds = payload.getInt("maxRounds"),
-                                        spawnId = payload.getString("spawnId")
-                                    )
-                                )
-
-                                "END" -> GameEvent(
-                                    EventType.END,
-                                    end = EndPayload(
-                                        champion = payload.getString("champion"),
-                                        score = payload.getJSONObject("score").toMapInt(),
-                                        roundsPlayed = payload.getInt("roundsPlayed"),
-                                        maxRounds = payload.getInt("maxRounds")
-                                    )
-                                )
-
-                                else -> null
-                            }
-
-                            evt?.let { trySend(it) }
-                        }
-                    }
-                } catch (_: Exception) { }
+            val end = endPayload?.let {
+                EndPayload(
+                    champion = it["champion"] as? String ?: "",
+                    score = (it["score"] as? Map<String, Int>) ?: emptyMap(),
+                    roundsPlayed = (it["roundsPlayed"] as? Number)?.toInt() ?: 0,
+                    maxRounds = (it["maxRounds"] as? Number)?.toInt() ?: 0
+                )
             }
+
+            RoomStatePayload(
+                score = score,
+                spawn = spawn,
+                round = round,
+                maxRounds = maxRounds,
+                end = end
+            )
         }
 
-        val ws = client.newWebSocket(request, listener)
-
-        awaitClose {
-            ws.close(1000, "Closed")
-        }
-    }
     suspend fun spawnTarget(roomId: String): String = withContext(Dispatchers.IO) {
         val params = mapOf("roomId" to roomId)
         ParseCloud.callFunction("spawnTarget", params)
     }
-
-
 }
