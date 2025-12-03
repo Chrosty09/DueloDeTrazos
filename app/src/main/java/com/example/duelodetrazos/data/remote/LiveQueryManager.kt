@@ -28,17 +28,13 @@ object LiveQueryManager {
     ) {
         init()
 
-        // Cancelar suscripción previa
         unsubscribeFromRoomEvents()
 
-        // Crear query
         val query = ParseQuery.getQuery<ParseObject>("Event")
         query.whereEqualTo("room", ParseObject.createWithoutData("Room", roomId))
 
-        // Guardarlo para luego cancelar
         activeQuery = query
 
-        // Suscribirse
         subscription = client!!.subscribe(query)
 
         subscription?.handleEvent(
@@ -60,7 +56,6 @@ object LiveQueryManager {
     }
 
     fun unsubscribeFromRoomEvents() {
-        // Si no hay query previa, no hay nada que cancelar
         activeQuery?.let { q ->
             client?.unsubscribe(q)
         }

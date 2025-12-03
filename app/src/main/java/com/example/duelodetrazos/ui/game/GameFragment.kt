@@ -59,9 +59,6 @@ class GameFragment : Fragment() {
 
         tvInfo.text = "Sala: $roomCode | Jugador: $playerName"
 
-        // -------------------------------------------
-        // 1. ENVIAR EL TAMAÑO REAL DE PANTALLA AL SERVIDOR
-        // -------------------------------------------
         val display = Resources.getSystem().displayMetrics
         val w = display.widthPixels
         val h = display.heightPixels
@@ -75,17 +72,12 @@ class GameFragment : Fragment() {
             } catch (_: Exception) { }
         }
 
-        // -------------------------------------------
-        // 2. CARGAR ESTADO ACTUAL (SPAWN + SCORE) PARA JUGADORES QUE ENTRAN TARDE
-        // -------------------------------------------
         lifecycleScope.launch {
             try {
                 val state = parseRepo.getRoomState(roomId)
 
-                // Mostrar spawn actual si existe
                 state.spawn?.let { targetView.setSpawn(it) }
 
-                // Mostrar score inicial
                 val initialScoreText = state.score.entries.joinToString("   ") { (n, s) -> "$n: $s" }
                 tvScore.text = initialScoreText
 
@@ -96,9 +88,6 @@ class GameFragment : Fragment() {
             }
         }
 
-        // -------------------------------------------
-        // 3. CUANDO SE TOCA EL OBJETIVO → hitTarget()
-        // -------------------------------------------
         targetView.onTargetHit = { spawn ->
             lifecycleScope.launch {
                 try {
@@ -109,9 +98,6 @@ class GameFragment : Fragment() {
             }
         }
 
-        // -------------------------------------------
-        // 4. SUSCRIPCIÓN A EVENTOS LIVEQUERY
-        // -------------------------------------------
         LiveQueryManager.subscribeToRoomEvents(
             roomId = roomId,
             onSpawn = { payload ->
@@ -126,9 +112,6 @@ class GameFragment : Fragment() {
         )
     }
 
-    // -------------------------------------------
-    // MANEJO DE EVENTOS
-    // -------------------------------------------
     private fun handleSpawn(payload: Map<String, Any>) {
         val spawn = SpawnPayload(
             spawnId = payload["spawnId"].toString(),
@@ -163,13 +146,11 @@ class GameFragment : Fragment() {
         val scores = scoresRaw.mapKeys { it.key.toString() }
             .mapValues { (it.value as Number).toInt() }
 
-        // Determinar rival
         val remoteEntry = scores.entries.firstOrNull { it.key != playerName }
         val remoteName = remoteEntry?.key ?: "Rival"
         val remoteScore = remoteEntry?.value ?: 0
         val localScore = scores[playerName] ?: 0
 
-        // Guardar en ROOM
         lifecycleScope.launch {
             App.database.gameResultDao().insert(
                 GameResultEntity(

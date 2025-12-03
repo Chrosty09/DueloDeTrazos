@@ -15,9 +15,6 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        // ----------------------------
-        // Parse Init
-        // ----------------------------
         Parse.initialize(
             Parse.Configuration.Builder(this)
                 .applicationId("9Yys94aTSniaUJ1HipMOMEke7KPOmHimhG4IL82t")
@@ -26,12 +23,9 @@ class App : Application() {
                 .build()
         )
 
-        // ----------------------------
-        // Room Init
-        // ----------------------------
         database = Room.databaseBuilder(
-            applicationContext,            // <–– esto elimina tus errores
-            AppDatabase::class.java,       // <–– esto elimina el Class<T> error
+            applicationContext,
+            AppDatabase::class.java,
             "duelo_db"
         ).build()
     }

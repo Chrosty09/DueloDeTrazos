@@ -30,13 +30,12 @@ class HistoryFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val tvHistory = view.findViewById<TextView>(R.id.tvHistory)
+        val tvHistory = view.findViewById<TextView>(R.id.tvHistoryContent)
         val btnBackToJoin = view.findViewById<Button>(R.id.btnBackToJoin)
 
         val dao = App.database.gameResultDao()
         val df = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
 
-        // Cargar historial
         lifecycleScope.launch {
             dao.getAll().collectLatest { list ->
                 val text = buildString {
@@ -51,7 +50,6 @@ class HistoryFragment : Fragment() {
             }
         }
 
-        // BOTÓN NUEVA PARTIDA
         btnBackToJoin.setOnClickListener {
             findNavController().navigate(R.id.action_historyFragment_to_joinFragment)
         }

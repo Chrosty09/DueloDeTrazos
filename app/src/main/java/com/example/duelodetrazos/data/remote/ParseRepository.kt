@@ -42,16 +42,12 @@ class ParseRepository {
         )
 
         try {
-            // El servidor NO retorna score ni round → NO lo leemos
             ParseCloud.callFunction<Any>("hitTarget", params)
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
-    // ---------------------------------------------------------
-    // GET ROOM STATE (para jugadores que entran tarde)
-    // ---------------------------------------------------------
     suspend fun getRoomState(roomId: String): RoomStatePayload =
         withContext(Dispatchers.IO) {
 
@@ -97,10 +93,6 @@ class ParseRepository {
             )
         }
 
-
-    // ---------------------------------------------------------
-    // SPAWN MANUAL (opcional para debug)
-    // ---------------------------------------------------------
     suspend fun spawnTarget(roomId: String): String =
         withContext(Dispatchers.IO) {
             val params = mapOf("roomId" to roomId)

@@ -37,7 +37,6 @@ class JoinFragment : Fragment() {
 
 
         btnJoin.setOnClickListener {
-
             val name = etPlayerName.text.toString().trim()
             val code = etRoomCode.text.toString().trim()
 
@@ -48,11 +47,7 @@ class JoinFragment : Fragment() {
 
             lifecycleScope.launch {
                 try {
-                    // AHORA enviamos name y code al backend 👇
                     val roomId = parseRepo.joinRoom(code, name)
-
-                    // YA NO lanzamos spawnTarget() desde aquí.
-                    // El backend generará el spawn automáticamente cuando corresponda.
 
                     val bundle = bundleOf(
                         "roomId" to roomId,
