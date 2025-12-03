@@ -4,36 +4,56 @@
     android:id="@+id/nav_graph"
     app:startDestination="@id/joinFragment">
 
+    <!-- JOIN -->
     <fragment
         android:id="@+id/joinFragment"
         android:name="com.example.duelodetrazos.ui.join.JoinFragment"
         android:label="Unirse">
+
         <action
             android:id="@+id/action_joinFragment_to_gameFragment"
             app:destination="@id/gameFragment" />
+
     </fragment>
 
+    <!-- GAME -->
     <fragment
         android:id="@+id/gameFragment"
         android:name="com.example.duelodetrazos.ui.game.GameFragment"
         android:label="Juego">
+
         <action
             android:id="@+id/action_gameFragment_to_resultFragment"
             app:destination="@id/resultFragment" />
     </fragment>
 
+    <!-- RESULTADO -->
     <fragment
         android:id="@+id/resultFragment"
         android:name="com.example.duelodetrazos.ui.result.ResultFragment"
         android:label="Resultado">
+
         <action
             android:id="@+id/action_resultFragment_to_historyFragment"
             app:destination="@id/historyFragment" />
+
+        <!-- BOTÓN REPLAY (volver a pantalla de nombre + sala) -->
+        <action
+            android:id="@+id/action_resultFragment_to_joinFragment"
+            app:destination="@id/joinFragment" />
+
     </fragment>
 
+    <!-- HISTORIAL -->
     <fragment
         android:id="@+id/historyFragment"
         android:name="com.example.duelodetrazos.ui.history.HistoryFragment"
-        android:label="Historial" />
+        android:label="Historial">
+
+        <!-- REGRESAR A JOIN (para crear nueva sala, nuevos nombres) -->
+        <action
+            android:id="@+id/action_historyFragment_to_joinFragment"
+            app:destination="@id/joinFragment" />
+    </fragment>
 
 </navigation>
