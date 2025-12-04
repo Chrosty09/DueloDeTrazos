@@ -31,14 +31,23 @@ class TargetView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val s = currentSpawn ?: return
-        canvas.drawCircle(s.cx, s.cy, s.r, paint)
+        val cx = paddingLeft + s.cx
+        val cy = paddingTop + s.cy
+        canvas.drawCircle(cx, cy, s.r, paint)
+
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val s = currentSpawn ?: return false
         if (event.action == MotionEvent.ACTION_DOWN) {
-            val dx = event.x - s.cx
-            val dy = event.y - s.cy
+
+            val cx = paddingLeft + s.cx
+            val cy = paddingTop + s.cy
+
+            val dx = event.x - cx
+            val dy = event.y - cy
+
+
             if (hypot(dx.toDouble(), dy.toDouble()) <= s.r) {
                 onTargetHit?.invoke(s)
                 return true

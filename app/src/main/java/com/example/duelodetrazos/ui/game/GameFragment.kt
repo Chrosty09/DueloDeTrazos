@@ -57,20 +57,29 @@ class GameFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        tvInfo.text = "Sala: $roomCode | Jugador: $playerName"
+        targetView.post {
+            val usableWidth =
+                targetView.width - targetView.paddingLeft - targetView.paddingRight
+            val usableHeight =
+                targetView.height - targetView.paddingTop - targetView.paddingBottom
 
-        val display = Resources.getSystem().displayMetrics
-        val w = display.widthPixels
-        val h = display.heightPixels
-
-        lifecycleScope.launch {
-            try {
-                ParseCloud.callFunction<String>(
-                    "setRoomSize",
-                    mapOf("roomId" to roomId, "width" to w, "height" to h)
-                )
-            } catch (_: Exception) { }
+            lifecycleScope.launch {
+                try {
+                    ParseCloud.callFunction<String>(
+                        "setRoomSize",
+                        mapOf(
+                            "roomId" to roomId,
+                            "width" to usableWidth,
+                            "height" to usableHeight
+                        )
+                    )
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
         }
+
+        tvInfo.text = "Sala: $roomCode | Jugador: $playerName"
 
         lifecycleScope.launch {
             try {
