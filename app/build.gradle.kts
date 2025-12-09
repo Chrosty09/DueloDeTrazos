@@ -65,12 +65,12 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // ------------------------
-    // VIEWMODEL (NECESARIO)
+    // VIEWMODEL
     // ------------------------
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.4")
 
     // ------------------------
-    // COROUTINES (NECESARIO)
+    // COROUTINES
     // ------------------------
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
@@ -88,7 +88,7 @@ dependencies {
 
     // ------------------------
     // NAVEGACIÓN
-    // Opción A: Navigation Compose (RECOMENDADO si tu UI es Compose)
+    // Opción A: Navigation Compose
     // ------------------------
     implementation("androidx.navigation:navigation-compose:2.7.7")
 
